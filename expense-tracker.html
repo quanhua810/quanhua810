@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chi Tiêu Hàng Tháng</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap">
+<style>
+  /* Layout: single-column expense tracker, card sections, warm feel */
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --fg: #1c1917;
+    --fg-dim: #57534e;
+    --fg-muted: #a8a29e;
+    --accent: #0d9488;
+    --accent-light: #ccfbf1;
+    --green: #059669;
+    --green-light: #d1fae5;
+    --red: #dc2626;
+    --red-light: #fee2e2;
+    --orange: #d97706;
+    --orange-light: #fef3c7;
+    --border: #e7e5e4;
+    --radius: 14px;
+    --font: 'Be Vietnam Pro', system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0c0a09;
+      --surface: #1c1917;
+      --fg: #e7e5e4;
+      --fg-dim: #a8a29e;
+      --fg-muted: #78716c;
+      --accent: #2dd4bf;
+      --accent-light: #134e4a;
+      --green: #34d399;
+      --green-light: #064e3b;
+      --red: #f87171;
+      --red-light: #450a0a;
+      --orange: #fbbf24;
+      --orange-light: #451a03;
+      --border: #292524;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0c0a09;
+    --surface: #1c1917;
+    --fg: #e7e5e4;
+    --fg-dim: #a8a29e;
+    --fg-muted: #78716c;
+    --accent: #2dd4bf;
+    --accent-light: #134e4a;
+    --green: #34d399;
+    --green-light: #064e3b;
+    --red: #f87171;
+    --red-light: #450a0a;
+    --orange: #fbbf24;
+    --orange-light: #451a03;
+    --border: #292524;
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 0;
+    max-width: 640px;
+    margin: 0 auto;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  .header {
+    padding: 24px 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .header h1 {
+    font-size: 1.4rem;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  .month-select {
+    font-family: var(--font);
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg);
+    cursor: pointer;
+  }
+
+  .summary-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .stat {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px;
+    border: 1px solid var(--border);
+  }
+  .stat-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--fg-dim);
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-size: 1.15rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-income .stat-value { color: var(--green); }
+  .stat-expense .stat-value { color: var(--red); }
+
+  .balance-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    margin-bottom: 20px;
+  }
+  .balance-card .stat-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-dim); font-weight: 600; margin-bottom: 4px; }
+  .balance-card .stat-value { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .balance-card.negative .stat-value { color: var(--red); }
+  .progress-bar { height: 6px; background: var(--border); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 3px; transition: width 0.3s; }
+  .breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.8rem;
+  }
+  .breakdown-label { color: var(--fg-dim); }
+  .breakdown-value { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .breakdown-value.positive { color: var(--green); }
+  .breakdown-value.negative { color: var(--red); }
+  .breakdown-row.final { font-weight: 700; font-size: 0.85rem; padding-top: 6px; border-top: 1px dashed var(--border); }
+
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    gap: 8px;
+  }
+  .section-header:hover { background: var(--accent-light); }
+  .section-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .section-title-text {
+    cursor: text;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .section-title-text:hover { text-decoration: underline dotted var(--fg-muted); }
+  .section-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .section-total {
+    font-size: 0.85rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-dim);
+  }
+  .badge {
+    font-size: 0.6rem;
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+  .badge-teal { background: var(--accent-light); color: var(--accent); }
+  .badge-orange { background: var(--orange-light); color: var(--orange); }
+  .badge-green { background: var(--green-light); color: var(--green); }
+
+  .items { list-style: none; }
+  .item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  .item:last-child { border-bottom: none; }
+  .item:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+  .item.checked .item-name { color: var(--fg-muted); text-decoration: line-through; }
+
+  .item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .item-name {
+    flex: 1;
+    font-size: 0.85rem;
+    min-width: 0;
+  }
+  .item-note {
+    font-size: 0.7rem;
+    color: var(--fg-muted);
+    display: block;
+  }
+  .item-tag {
+    display: inline-block;
+    font-size: 0.6rem;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--accent-light);
+    color: var(--accent);
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+  .item-amount {
+    font-size: 0.85rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .item-actions {
+    display: flex;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .btn-icon {
+    width: 28px;
+    height: 28px;
+    border: none;
+    background: transparent;
+    color: var(--fg-muted);
+    cursor: pointer;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    transition: all 0.1s;
+  }
+  .btn-icon:hover { background: var(--border); color: var(--fg); }
+  .btn-icon.delete:hover { background: var(--red-light); color: var(--red); }
+
+  .add-row {
+    display: flex;
+    gap: 8px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .add-row input {
+    flex: 1;
+    padding: 7px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.8rem;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    min-width: 0;
+  }
+  .add-row input::placeholder { color: var(--fg-muted); }
+  .add-row .input-amount { width: 130px; flex: none; text-align: right; }
+  .btn-add {
+    padding: 7px 14px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: var(--font);
+  }
+  .btn-add:hover { opacity: 0.9; }
+
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 24px;
+    width: 100%;
+    max-width: 400px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal h3 { font-size: 1rem; font-weight: 700; }
+  .modal label { font-size: 0.8rem; font-weight: 500; color: var(--fg-dim); display: block; margin-bottom: 4px; }
+  .modal input, .modal select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+  }
+  .modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+  .btn-cancel {
+    padding: 8px 16px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--fg);
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-family: var(--font);
+  }
+  .btn-save {
+    padding: 8px 16px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.8rem;
+    font-family: var(--font);
+  }
+
+  .note-text {
+    font-size: 0.72rem;
+    color: var(--fg-muted);
+    padding: 8px 16px;
+    line-height: 1.4;
+  }
+
+  @media (max-width: 480px) {
+    .header h1 { font-size: 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Chi Tiêu Hàng Tháng</h1>
+  <select class="month-select" id="monthSelect"></select>
+</div>
+
+<div class="summary-bar">
+  <div class="stat stat-income">
+    <div class="stat-label">Thu nhập</div>
+    <div class="stat-value" id="totalIncome">0</div>
+  </div>
+  <div class="stat stat-expense">
+    <div class="stat-label">Chi tiêu</div>
+    <div class="stat-value" id="totalExpense">0</div>
+  </div>
+</div>
+
+<div class="balance-card" id="balanceCard">
+  <div class="stat-label">Số dư còn lại</div>
+  <div class="stat-value" id="totalBalance">0</div>
+  <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+  <div class="breakdown" id="breakdown"></div>
+</div>
+
+<div class="section" id="incomeSection">
+  <div class="section-header" onclick="toggleSection('incomeSection')">
+    <div class="section-title">
+      <span class="section-title-text" onclick="event.stopPropagation(); editSectionTitle('incomeSection')" id="incomeSectionTitle">Thu Nhập</span>
+      <span class="badge badge-green" id="incomeCount">0</span>
+    </div>
+    <div class="section-right">
+      <div class="section-total" id="incomeSectionTotal">0</div>
+    </div>
+  </div>
+  <div class="items" id="incomeItems"></div>
+  <div class="add-row">
+    <input type="text" placeholder="Tên khoản thu..." id="incomeName">
+    <input type="text" placeholder="1.000.000" class="input-amount" id="incomeAmount" inputmode="numeric">
+    <button class="btn-add" onclick="addItem('income')">+</button>
+  </div>
+</div>
+
+<div class="section" id="fixedSection">
+  <div class="section-header" onclick="toggleSection('fixedSection')">
+    <div class="section-title">
+      <span class="section-title-text" onclick="event.stopPropagation(); editSectionTitle('fixedSection')" id="fixedSectionTitle">Chi Phí Cố Định</span>
+      <span class="badge badge-teal" id="fixedCount">0</span>
+    </div>
+    <div class="section-right">
+      <div class="section-total" id="fixedTotal">0</div>
+    </div>
+  </div>
+  <div class="items" id="fixedItems"></div>
+  <div class="add-row">
+    <input type="text" placeholder="Tên khoản chi..." id="fixedName">
+    <input type="text" placeholder="1.000.000" class="input-amount" id="fixedAmount" inputmode="numeric">
+    <button class="btn-add" onclick="addItem('fixed')">+</button>
+  </div>
+</div>
+
+<div class="section" id="recurringSection">
+  <div class="section-header" onclick="toggleSection('recurringSection')">
+    <div class="section-title">
+      <span class="section-title-text" onclick="event.stopPropagation(); editSectionTitle('recurringSection')" id="recurringSectionTitle">Chi Phí Định Kỳ (2–3 tháng)</span>
+      <span class="badge badge-orange" id="recurringCount">0</span>
+    </div>
+    <div class="section-right">
+      <div class="section-total" id="recurringTotal">0</div>
+    </div>
+  </div>
+  <div class="items" id="recurringItems"></div>
+  <div class="note-text">Số tiền hiển thị là giá trên mỗi chu kỳ. Tính vào tổng chi tiêu theo tháng phân bổ.</div>
+  <div class="add-row">
+    <input type="text" placeholder="Tên khoản chi..." id="recurringName">
+    <input type="text" placeholder="1.000.000" class="input-amount" id="recurringAmount" inputmode="numeric">
+    <button class="btn-add" onclick="addItem('recurring')">+</button>
+  </div>
+</div>
+
+<div class="section" id="onetimeSection">
+  <div class="section-header" onclick="toggleSection('onetimeSection')">
+    <div class="section-title">
+      <span class="section-title-text" onclick="event.stopPropagation(); editSectionTitle('onetimeSection')" id="onetimeSectionTitle">Chi Phí Phát Sinh</span>
+      <span class="badge badge-teal" id="onetimeCount">0</span>
+    </div>
+    <div class="section-right">
+      <div class="section-total" id="onetimeTotal">0</div>
+    </div>
+  </div>
+  <div class="items" id="onetimeItems"></div>
+  <div class="add-row">
+    <input type="text" placeholder="Tên khoản chi..." id="onetimeName">
+    <input type="text" placeholder="1.000.000" class="input-amount" id="onetimeAmount" inputmode="numeric">
+    <button class="btn-add" onclick="addItem('onetime')">+</button>
+  </div>
+</div>
+
+<div style="height: 40px"></div>
+
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <h3 id="modalTitle">Chỉnh Sửa</h3>
+    <div>
+      <label>Tên</label>
+      <input type="text" id="editName">
+    </div>
+    <div>
+      <label>Số tiền (VNĐ) <span id="editAmountHint" style="font-weight:400;color:var(--fg-muted)"></span></label>
+      <input type="text" id="editAmount" inputmode="numeric" placeholder="Nhập số tiền mới...">
+    </div>
+    <div>
+      <label>Mục đích</label>
+      <input type="text" id="editTag" list="tagSuggestions" placeholder="VD: Ăn uống, Dịch vụ, Tiết kiệm...">
+      <datalist id="tagSuggestions">
+        <option value="Tiết kiệm">
+        <option value="Ăn uống">
+        <option value="Di chuyển">
+        <option value="Giải trí">
+        <option value="Sức khoẻ">
+        <option value="Dịch vụ">
+        <option value="Cá nhân">
+        <option value="Xã hội">
+        <option value="Học tập">
+        <option value="Nhà cửa">
+      </datalist>
+    </div>
+    <div>
+      <label>Ghi chú</label>
+      <input type="text" id="editNote" placeholder="Tuỳ chọn...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Huỷ</button>
+      <button class="btn-save" onclick="saveEdit()">Lưu</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'expense-tracker-v3';
+
+const DEFAULT_DATA = {
+  sectionTitles: {
+    incomeSection: 'Thu Nhập',
+    fixedSection: 'Chi Phí Cố Định',
+    recurringSection: 'Chi Phí Định Kỳ (2–3 tháng)',
+    onetimeSection: 'Chi Phí Phát Sinh'
+  },
+  income: [
+    { id: 'inc1', name: 'Lương đợt 1', amount: 8000000, note: 'Ngày 5 hàng tháng', checked: false },
+    { id: 'inc2', name: 'Lương đợt 2', amount: 5000000, note: 'Ngày 9 hàng tháng', checked: false }
+  ],
+  fixed: [
+    { id: 'f1', name: 'Tiết kiệm Fmarket', amount: 2000000, note: 'Quỹ đầu tư', tag: 'Tiết kiệm', checked: false },
+    { id: 'f2', name: 'Túi thần tài', amount: 500000, note: '500k–1tr tuỳ tháng', tag: 'Tiết kiệm', checked: false },
+    { id: 'f3', name: 'Anni', amount: 500000, note: '', tag: 'Cá nhân', checked: false },
+    { id: 'f4', name: 'Xăng xe', amount: 900000, note: '3 ngày/lần, 90k/lần', tag: 'Di chuyển', checked: false },
+    { id: 'f5', name: 'Ăn sáng + cà phê', amount: 2000000, note: '80k/ngày × 25 ngày', tag: 'Ăn uống', checked: false },
+    { id: 'f6', name: 'Đi chơi', amount: 1000000, note: '', tag: 'Giải trí', checked: false },
+    { id: 'f7', name: 'Gym', amount: 320000, note: '', tag: 'Sức khoẻ', checked: false },
+    { id: 'f8', name: 'Claude Pro', amount: 560000, note: 'AI — $16/tháng', tag: 'Dịch vụ', checked: false },
+    { id: 'f9', name: 'Điện thoại', amount: 160000, note: '', tag: 'Dịch vụ', checked: false },
+    { id: 'f10', name: 'Google One', amount: 6000, note: '$20/năm', tag: 'Dịch vụ', checked: false },
+    { id: 'f11', name: 'Spotify', amount: 65000, note: 'Đến 1/12', tag: 'Giải trí', checked: false },
+    { id: 'f12', name: 'YouTube Lite', amount: 55000, note: 'Từ 4/11', tag: 'Giải trí', checked: false }
+  ],
+  recurring: [
+    { id: 'r1', name: 'Whey', amount: 1800000, note: 'Mỗi 2–3 tháng', tag: 'Sức khoẻ', cycle: 2.5, checked: false },
+    { id: 'r2', name: 'Creatine', amount: 600000, note: 'Mỗi 2–3 tháng', tag: 'Sức khoẻ', cycle: 2.5, checked: false },
+    { id: 'r3', name: 'Thuốc bổ các kiểu', amount: 1000000, note: 'Mỗi 2–3 tháng', tag: 'Sức khoẻ', cycle: 2.5, checked: false }
+  ],
+  onetime: [
+    { id: 'o1', name: 'Đám cưới #1', amount: 500000, note: '', tag: 'Xã hội', checked: false },
+    { id: 'o2', name: 'Đám cưới #2', amount: 500000, note: '', tag: 'Xã hội', checked: false }
+  ]
+};
+
+let data = {};
+let currentMonth = '';
+let editingItem = null;
+let editingCategory = '';
+
+function getMonthKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function initMonthSelect() {
+  const sel = document.getElementById('monthSelect');
+  const now = new Date();
+  for (let i = -2; i <= 6; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    const key = getMonthKey(d);
+    const label = d.toLocaleDateString('vi-VN', { month: 'long', year: 'numeric' });
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = label.charAt(0).toUpperCase() + label.slice(1);
+    if (key === getMonthKey(now)) opt.selected = true;
+    sel.appendChild(opt);
+  }
+  sel.addEventListener('change', () => { currentMonth = sel.value; loadMonth(); render(); });
+  currentMonth = getMonthKey(now);
+}
+
+function loadAllData() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return {};
+}
+
+function saveAllData() {
+  try {
+    const all = loadAllData();
+    all[currentMonth] = data;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(all));
+  } catch (e) {}
+}
+
+function loadMonth() {
+  const all = loadAllData();
+  if (all[currentMonth]) {
+    data = JSON.parse(JSON.stringify(all[currentMonth]));
+    if (!data.sectionTitles) data.sectionTitles = { ...DEFAULT_DATA.sectionTitles };
+  } else {
+    data = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  }
+}
+
+function fmt(n) {
+  return new Intl.NumberFormat('vi-VN').format(n) + 'đ';
+}
+
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function fmtInput(val) {
+  const num = val.replace(/\D/g, '').replace(/^0+/, '').slice(0, 11);
+  if (!num) return '';
+  let result = '';
+  for (let i = 0; i < num.length; i++) {
+    if (i > 0 && (num.length - i) % 3 === 0) result += '.';
+    result += num[i];
+  }
+  return result;
+}
+
+function parseAmount(val) {
+  return parseInt(val.replace(/\D/g, '')) || 0;
+}
+
+document.addEventListener('input', function(e) {
+  const el = e.target;
+  if (el.id === 'editAmount' || el.classList.contains('input-amount')) {
+    const cursorBefore = el.selectionStart;
+    const valBefore = el.value;
+    const digitsBeforeCursor = valBefore.slice(0, cursorBefore).replace(/\D/g, '').length;
+    const allDigits = valBefore.replace(/\D/g, '').slice(0, 11);
+    const formatted = fmtInput(allDigits);
+    el.value = formatted;
+    let digitsSeen = 0;
+    let newCursor = formatted.length;
+    for (let i = 0; i < formatted.length; i++) {
+      if (/\d/.test(formatted[i])) digitsSeen++;
+      if (digitsSeen === digitsBeforeCursor) { newCursor = i + 1; break; }
+    }
+    el.setSelectionRange(newCursor, newCursor);
+  }
+});
+
+function toggleSection(id) {
+  const sec = document.getElementById(id);
+  const items = sec.querySelector('.items');
+  const addRow = sec.querySelector('.add-row');
+  const note = sec.querySelector('.note-text');
+  if (items) items.style.display = items.style.display === 'none' ? '' : 'none';
+  if (addRow) addRow.style.display = addRow.style.display === 'none' ? '' : 'flex';
+  if (note) note.style.display = note.style.display === 'none' ? '' : 'block';
+}
+
+function editSectionTitle(sectionId) {
+  const el = document.getElementById(sectionId + 'Title');
+  const current = data.sectionTitles[sectionId] || el.textContent;
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.value = current;
+  input.style.cssText = 'font: inherit; font-size: 0.85rem; font-weight: 600; border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; background: var(--bg); color: var(--fg); width: 180px;';
+  const finish = () => {
+    const val = input.value.trim() || current;
+    data.sectionTitles[sectionId] = val;
+    el.textContent = val;
+    saveAllData();
+  };
+  input.addEventListener('blur', finish);
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = current; input.blur(); } });
+  el.textContent = '';
+  el.appendChild(input);
+  input.focus();
+  input.select();
+}
+
+function toggleCheck(category, id) {
+  const item = data[category].find(i => i.id === id);
+  if (item) { item.checked = !item.checked; saveAllData(); render(); }
+}
+
+function deleteItem(category, id) {
+  data[category] = data[category].filter(i => i.id !== id);
+  saveAllData();
+  render();
+}
+
+function openEdit(category, id) {
+  const item = data[category].find(i => i.id === id);
+  if (!item) return;
+  editingItem = item;
+  editingCategory = category;
+  document.getElementById('editName').value = item.name;
+  const amtEl = document.getElementById('editAmount');
+  amtEl.value = '';
+  amtEl.placeholder = fmtInput(String(item.amount));
+  document.getElementById('editAmountHint').textContent = 'Hiện tại: ' + fmt(item.amount);
+  document.getElementById('editTag').value = item.tag || '';
+  document.getElementById('editNote').value = item.note || '';
+  document.getElementById('modalTitle').textContent = category === 'income' ? 'Chỉnh Sửa Thu Nhập' : 'Chỉnh Sửa Chi Tiêu';
+  document.getElementById('editModal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('active');
+  editingItem = null;
+}
+
+function saveEdit() {
+  if (!editingItem) return;
+  editingItem.name = document.getElementById('editName').value.trim() || editingItem.name;
+  const newAmt = parseAmount(document.getElementById('editAmount').value);
+  if (newAmt > 0) editingItem.amount = newAmt;
+  editingItem.tag = document.getElementById('editTag').value.trim();
+  editingItem.note = document.getElementById('editNote').value.trim();
+  closeModal();
+  saveAllData();
+  render();
+}
+
+function addItem(category) {
+  const nameEl = document.getElementById(category + 'Name');
+  const amountEl = document.getElementById(category + 'Amount');
+  const name = nameEl.value.trim();
+  const amount = parseAmount(amountEl.value);
+  if (!name || !amount) return;
+  const item = { id: uid(), name, amount, note: '', tag: '', checked: false };
+  if (category === 'recurring') item.cycle = 2.5;
+  data[category].push(item);
+  nameEl.value = '';
+  amountEl.value = '';
+  saveAllData();
+  render();
+}
+
+function renderItemList(category, containerId) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  const items = data[category] || [];
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'item' + (item.checked ? ' checked' : '');
+    const monthly = category === 'recurring' && item.cycle ? Math.round(item.amount / item.cycle) : item.amount;
+    div.innerHTML = `
+      <input type="checkbox" ${item.checked ? 'checked' : ''} onchange="toggleCheck('${category}','${item.id}')">
+      <div class="item-name">
+        ${item.tag ? `<span class="item-tag">${item.tag}</span>` : ''}${item.name}
+        ${item.note ? `<span class="item-note">${item.note}</span>` : ''}
+      </div>
+      <div class="item-amount">${fmt(item.amount)}${category === 'recurring' && item.cycle ? `<span class="item-note" style="display:block;text-align:right">~${fmt(monthly)}/th</span>` : ''}</div>
+      <div class="item-actions">
+        <button class="btn-icon" onclick="openEdit('${category}','${item.id}')" title="Sửa">&#9998;</button>
+        <button class="btn-icon delete" onclick="deleteItem('${category}','${item.id}')" title="Xoá">&times;</button>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function render() {
+  // Section titles
+  for (const [key, val] of Object.entries(data.sectionTitles || {})) {
+    const el = document.getElementById(key + 'Title');
+    if (el) el.textContent = val;
+  }
+
+  // Income — same edit/delete UI as other sections
+  renderItemList('income', 'incomeItems');
+  const totalIncome = (data.income || []).reduce((s, i) => s + (i.checked ? 0 : i.amount), 0);
+  document.getElementById('incomeCount').textContent = (data.income || []).length;
+  document.getElementById('incomeSectionTotal').textContent = fmt(totalIncome);
+
+  // Fixed
+  renderItemList('fixed', 'fixedItems');
+  const fixedTotal = (data.fixed || []).filter(i => !i.checked).reduce((s, i) => s + i.amount, 0);
+  document.getElementById('fixedCount').textContent = (data.fixed || []).length;
+  document.getElementById('fixedTotal').textContent = fmt(fixedTotal);
+
+  // Recurring
+  renderItemList('recurring', 'recurringItems');
+  const recurringMonthly = (data.recurring || []).filter(i => !i.checked).reduce((s, i) => s + Math.round(i.amount / (i.cycle || 2.5)), 0);
+  document.getElementById('recurringCount').textContent = (data.recurring || []).length;
+  document.getElementById('recurringTotal').textContent = '~' + fmt(recurringMonthly) + '/th';
+
+  // One-time
+  renderItemList('onetime', 'onetimeItems');
+  const onetimeTotal = (data.onetime || []).filter(i => !i.checked).reduce((s, i) => s + i.amount, 0);
+  document.getElementById('onetimeCount').textContent = (data.onetime || []).length;
+  document.getElementById('onetimeTotal').textContent = fmt(onetimeTotal);
+
+  // Summary
+  const totalExpense = fixedTotal + recurringMonthly + onetimeTotal;
+  const balance = totalIncome - totalExpense;
+  document.getElementById('totalIncome').textContent = fmt(totalIncome);
+  document.getElementById('totalExpense').textContent = fmt(totalExpense);
+  document.getElementById('totalBalance').textContent = fmt(balance);
+
+  const card = document.getElementById('balanceCard');
+  card.className = 'balance-card' + (balance < 0 ? ' negative' : '');
+
+  const pct = totalIncome > 0 ? Math.min(100, Math.max(0, (totalExpense / totalIncome) * 100)) : 0;
+  const fill = document.getElementById('progressFill');
+  fill.style.width = pct + '%';
+  fill.style.background = pct > 90 ? 'var(--red)' : pct > 70 ? 'var(--orange)' : 'var(--green)';
+
+  // Breakdown: running subtraction
+  const bd = document.getElementById('breakdown');
+  const fixedTitle = data.sectionTitles?.fixedSection || 'Chi Phí Cố Định';
+  const recurringTitle = data.sectionTitles?.recurringSection || 'Chi Phí Định Kỳ';
+  const onetimeTitle = data.sectionTitles?.onetimeSection || 'Chi Phí Phát Sinh';
+
+  const afterFixed = totalIncome - fixedTotal;
+  const afterRecurring = afterFixed - recurringMonthly;
+  const afterOnetime = afterRecurring - onetimeTotal;
+
+  bd.innerHTML = `
+    <div class="breakdown-row">
+      <span class="breakdown-label">Thu nhập</span>
+      <span class="breakdown-value positive">${fmt(totalIncome)}</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">− ${fixedTitle}</span>
+      <span class="breakdown-value">${fmt(fixedTotal)}</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label" style="padding-left:16px">→ Còn lại</span>
+      <span class="breakdown-value ${afterFixed >= 0 ? 'positive' : 'negative'}">${fmt(afterFixed)}</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">− ${recurringTitle}</span>
+      <span class="breakdown-value">${fmt(recurringMonthly)}</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label" style="padding-left:16px">→ Còn lại</span>
+      <span class="breakdown-value ${afterRecurring >= 0 ? 'positive' : 'negative'}">${fmt(afterRecurring)}</span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">− ${onetimeTitle}</span>
+      <span class="breakdown-value">${fmt(onetimeTotal)}</span>
+    </div>
+    <div class="breakdown-row final">
+      <span class="breakdown-label">Thực còn</span>
+      <span class="breakdown-value ${afterOnetime >= 0 ? 'positive' : 'negative'}">${fmt(afterOnetime)}</span>
+    </div>
+  `;
+}
+
+document.getElementById('editModal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+document.querySelectorAll('.add-row input').forEach(input => {
+  input.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      const cat = input.id.replace('Name', '').replace('Amount', '');
+      addItem(cat);
+    }
+  });
+});
+
+initMonthSelect();
+loadMonth();
+render();
+</script>
+</body>
+</html>
